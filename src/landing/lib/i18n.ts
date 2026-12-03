@@ -77,7 +77,7 @@ export function useLocale(): Locale {
 }
 
 const EN_MAP: Record<string, string> = {
-  // Navigation
+  // Navigation & Aria
   "Showcase": "Showcase",
   "Tentang": "About",
   "Layanan": "Services",
@@ -93,8 +93,15 @@ const EN_MAP: Record<string, string> = {
   "Menu": "Menu",
   "Buka menu navigasi": "Open navigation menu",
   "Tutup menu navigasi": "Close navigation menu",
+  "Beranda BSK Custom": "BSK Custom Home",
+  "Navigasi utama": "Primary navigation",
+  "Navigasi seluler": "Mobile navigation",
+  "BSK Custom - Tata Body CB": "BSK Custom - CB Bodywork",
+  "Ganti ke Bahasa Inggris": "Switch to English",
+  "Switch to Indonesian": "Switch to Indonesian",
 
-  // Hero
+  // Hero & Showcase Bikes
+  "BSK CUSTOM": "BSK CUSTOM",
   "Tata Body CB & Rangka Presisi": "CB Bodywork & Precision Frame Alignment",
   "Penataan tangki, jok, subframe, dan kelurusan kaki-kaki motor klasik maupun harian. Rapi di mata, lurus saat dikendarai.":
     "Precision tank fitting, seat alignment, subframe welding, and wheel geometry for classic CB and daily custom builds.",
@@ -107,20 +114,27 @@ const EN_MAP: Record<string, string> = {
   "Basis": "Platform",
   "Aliran": "Build Type",
   "Fokus": "Focus",
-
-  // Anatomy
-  "INSPEKSI TEKNIS": "TECHNICAL INSPECTION",
-  "Anatomi Tata Body Presisi": "Precision Bodywork Anatomy",
-  "Pilih titik pemeriksaan pada motor untuk melihat standar pengerjaan dan penyetelan BSK Custom.":
-    "Select an inspection point on the motorcycle to view BSK Custom welding and alignment standards.",
-  "Unit Inspeksi": "Inspection Unit",
-  "Titik Pengecekan": "Inspection Points",
-  "Standar Pengerjaan": "Workmanship Standard",
+  "Tata Body & Rolling Chassis": "Bodywork & Rolling Chassis",
+  "Tata Body Mentahan Presisi": "Raw Frame Alignment",
+  "Full Build Resto": "Full Build Restoration",
+  "Full Build Racing Harian": "Daily Racing Herex Build",
+  "Tata Body & Kaki-Kaki": "Bodywork & Suspension Setup",
+  "Fitting tangki hitam lis emas, jok slim kotak, sok depan gold, dan senter as roda.":
+    "Black-gold tank fitting, slim checkered seat, gold front fork, and axle alignment.",
+  "Penataan tangki bahan primer, dudukan jok tipis presisi, subframe belakang, dan slebor chrome.":
+    "Primer tank alignment, tight slim seat fitment, rear subframe, and chrome fender setup.",
+  "Tata body utuh, bak mesin & begel chrome, shock tabung merah, rem cakram lebar depan.":
+    "Complete bodywork, chrome engine cover & grab rail, reservoir shocks, wide front disc.",
+  "Postur rangka herex harian, jok datar presisi, knalpot racing stainless, dan shock belakang kuning.":
+    "Daily herex stance, flush flat seat, stainless racing exhaust, yellow twin shocks.",
+  "Fitting tangki biru metalik, arm kotak kokoh, shock tabung, dan penyetelan kelurusan ban belakang.":
+    "Metallic blue tank fitment, box swingarm, reservoir shock, and rear wheel centering.",
 
   // Services Bento Grid
   "LAYANAN BENGKEL & GARAPAN CUSTOM": "WORKSHOP & CUSTOM SERVICES",
   "Rapi di tata body.": "Clean in bodywork.",
   "Presisi di rangka & mesin.": "Precision in frame & engine.",
+  "Konsultasi layanan ini": "Consult this service",
   "Custom Rangka & Subframe": "Custom Frame & Subframe",
   "Pembuatan dan perbaikan geometri rangka CB, GL, Megapro, hingga Tiger. Mulai dari potong-sambung subframe pipa seamless, las dudukan shock, sampai senter leher komstir agar lurus dikendarai.":
     "Frame geometry fabrication and correction for CB, GL, Megapro, and Tiger platforms. Covers seamless pipe subframe welding, shock mounts, and steering neck alignment.",
@@ -163,27 +177,95 @@ const EN_MAP: Record<string, string> = {
   "Braket & Dudukan": "Brackets & Mounts",
   "Siap Turun Jalan": "Road-Ready Setup",
   "Konsultasi rakitan": "Consult assembly",
-  "Las Subframe Pipa Seamless": "Seamless Pipe Subframe Weld",
-  "Jok Custom Busa Latex / Kulit Mbtech": "Custom Latex Foam / Mbtech Seat",
-  "Penyembunyian Kabel Bodi Rapi": "Clean Hidden Wiring Loom Routing",
-  "Poles Blok Mesin / Bak Kopling Kilap": "Engine & Clutch Cover Mirror Polish",
-  "Contoh: Rangka bekas las lama, tangki bawa sendiri, butuh setel komstir.":
-    "Example: Frame has previous welds, bringing my own tank, steering head needs alignment.",
 
-  // Gallery
+  // Gallery Header & 26 Slides
   "DOKUMENTASI GARAPAN NYATA": "REAL WORKSHOP ARCHIVE",
   "Galeri Unit & Rangka BSK": "BSK Frame & Build Gallery",
-  "Filter kategori galeri bengkel": "Filter workshop gallery category",
   "Semua": "All",
   "Rangka & Kaki-Kaki": "Frame & Chassis",
   "Unit & Proses Bengkel": "Complete Units & Bench",
   "Show Foto Penuh": "Full View",
-  "Tanya Garapan Ini": "Ask About This Build",
-  "Konsultasi Unit Serupa": "Consult Similar Build",
   "Foto Sebelumnya": "Previous Photo",
   "Foto Berikutnya": "Next Photo",
   "Tutup preview foto": "Close photo preview",
-  "Daftar foto galeri BSK Custom": "BSK Custom gallery photo strip",
+  "CB Hitam Rolling Chassis": "Black CB Rolling Chassis",
+  "Penataan rangka hitam, swingarm perak, dan shock tabung belakang di depan workshop BSK.":
+    "Black frame setup, silver swingarm, and reservoir twin shocks at BSK workshop.",
+  "Tata Body & Tangki Mentahan": "Raw Tank & Slim Seat Fitment",
+  "Fitting tangki mentahan dengan jok slim datar dan kaki-kaki depan USD.":
+    "Raw metal tank fitment paired with slim flat seat and USD front fork.",
+  "Detail Kaki Belakang & Jok Slim": "Rear Stance & Flush Seat",
+  "Jarak ban ke slebor belakang, shock gold, dan dudukan jok rata rangka.":
+    "Rear tire-to-fender clearance, gold shocks, and flush seat frame mount.",
+  "Rangka Mentahan & Subframe": "Raw Frame & Subframe Fabrication",
+  "Penyelarasan rangka dasar, lengan ayun, dan dudukan shock ganda.":
+    "Baseline frame alignment, swingarm setup, and twin shock mounts.",
+  "Setelan Sok Depan & Cakram": "Front Fork & Wide Brake Setup",
+  "Pemasangan shock gold, pelek jari-jari hitam, dan pengereman cakram lebar.":
+    "Gold front fork alignment, black spoke rims, and wide front disc brake.",
+  "CB 100 Black Gold Garapan BSK": "CB 100 Black Gold Workshop Build",
+  "Rangka silver, tangki hitam lis emas, dan ruang mesin terbuka saat penyetelan.":
+    "Silver frame, black-gold tank livery, and open engine bay during alignment.",
+  "Rolling Chassis CB Raw Silver": "Raw Silver CB Rolling Chassis",
+  "Pemasangan tangki mentahan rata komstir dengan jok slim dan kaki-kaki utuh.":
+    "Level primer tank alignment with slim seat and complete front-rear suspension.",
+  "Restomod CB Biru Muda": "Light Blue CB Restomod",
+  "Rangka silver rapi dengan bodi biru metalik dan shock tabung belakang.":
+    "Clean silver frame paired with metallic blue tank and rear reservoir shocks.",
+  "Fitting Bodi Mentahan & Slebor": "Raw Tank & Contrast Fender Fitment",
+  "Penataan postur rangka dengan tangki mentahan dan slebor depan kontras.":
+    "Frame stance calibration with raw steel tank and front fender alignment.",
+  "Setting Paddock & Pelek Jari-Jari": "Paddock Stand Wheel Centering",
+  "Pengecekan kelurusan kaki-kaki belakang di atas standar paddock bengkel.":
+    "Rear wheel centerline calibration checked directly on the workshop paddock stand.",
+  "Detail Las Subframe & Dudukan Shock": "Subframe Weld & Shock Mount Detail",
+  "Sambungan las pipa rangka dan bracket footstep yang kokoh dan simetris.":
+    "Clean welded subframe pipe joints and symmetrical billet footpeg bracket.",
+  "CB Biru Striping Putih Utuh": "Complete Blue CB Classic Unit",
+  "Unit CB lengkap dengan mesin terpasang, rangka hitam rapi, dan bodi presisi.":
+    "Running CB build with engine mounted, clean black frame, and tight body fitment.",
+  "Kokpit Segitiga T & Setang": "CNC Triple Clamp & Handlebar",
+  "Senter leher komstir, segitiga CNC silver, dan posisi setang proporsional.":
+    "Steering stem alignment, CNC silver triple tree, and balanced handlebar stance.",
+  "CB Hitam Striping Klasik": "Classic Black CB Chassis",
+  "Tata body tangki hitam klasik dengan rangka krom dan dudukan jok slim.":
+    "Classic black-striped tank fitment on polished frame rails with slim seat.",
+  "Setup Shock Tabung & Footstep": "Reservoir Shock Angle & Footpeg",
+  "Posisi kemiringan shock tabung belakang dan bracket footstep aluminium.":
+    "Measured rear reservoir shock rake angle and aluminum rearset bracket.",
+  "Komstir, Rangka Mentahan & Kaliper": "Steering Neck & Front Brake Caliper",
+  "Geometri leher rangka depan berpadu kaliper rem depan dan cakram lebar.":
+    "Raw steering neck gusset work paired with Brembo caliper and wide rotor.",
+  "CB Biru Tua Rangka Silver": "Deep Blue CB Silver Frame",
+  "Tata body rapi di atas rangka silver dengan shock depan emas.":
+    "Tight bodywork alignment over silver-painted frame with gold front forks.",
+  "Unit Jadi CB Tangki Oranye": "Complete Orange Tank CB Build",
+  "Garapan lengkap bermesin tegak, knalpot stainless, dan shock gold siap jalan.":
+    "Finished upright-engine CB build with stainless pipe and gold suspension.",
+  "Trail KLX di Workshop BSK": "KLX Trail Setup at BSK",
+  "Penanganan motor trail KLX dan setelan kaki-kaki di bengkel BSK Custom.":
+    "Off-road trail bike and suspension servicing right inside BSK workshop.",
+  "Pengerjaan Mesin & Kelistrikan": "Engine & Wiring Assembly",
+  "Builder BSK Custom menyetel jalur kabel bodi dan ruang mesin CB oranye.":
+    "BSK builder routing the wiring loom and dialing in the engine bay.",
+  "Penyetelan Karbu & Sektor Mesin": "Carburetor & Engine Tuning",
+  "Pemeriksaan area dapur pacu, pengapian, dan kelengkapan mesin harian.":
+    "Detailed inspection of carburetor tuning, ignition, and daily engine readiness.",
+  "CB Blue Track Chassis": "CB Blue Track Rolling Chassis",
+  "Rangka silver rapi, tangki biru metalik, dan cover ban persiapan turun.":
+    "Clean silver frame, metallic blue tank, and wheel-covered show preparation.",
+  "Perakitan CB Raw Frame": "CB Raw Frame Bench Assembly",
+  "Proses tata tangki mentahan dan subframe di area kerja dalam bengkel.":
+    "Raw tank fitting and subframe welding right on the indoor workshop bay.",
+  "Megapro / GL Herex Grafis": "Megapro / GL Daily Herex Build",
+  "Postur herex harian lengkap mesin, knalpot racing stainless, dan bodi hitam.":
+    "Daily herex stance complete with tuned engine, stainless pipe, and black livery.",
+  "CB 100 Black Gold Chassis": "CB 100 Black Gold Frame Setup",
+  "Unit rolling chassis tangki hitam lis emas berdiri di depan workshop BSK.":
+    "Black-gold rolling chassis standing outside the BSK Custom bay.",
+  "GL / CB Slate Blue Restomod": "GL / CB Slate Blue Restomod",
+  "Unit lengkap striping merah dan bak mesin poles berdiri di workshop.":
+    "Complete slate blue restomod with polished covers standing at the shop.",
 
   // Testimonials
   "CERITA DARI BENGKEL": "RIDER & WORKSHOP STORIES",
@@ -191,6 +273,22 @@ const EN_MAP: Record<string, string> = {
   "Lempeng, Rapi, Enak Dipake.": "Straight, Tight, Road Ready.",
   "Testimoni pelanggan baris atas": "Customer testimonials top row",
   "Testimoni pelanggan baris bawah": "Customer testimonials bottom row",
+  "Dulu pangkon tangki CB-ku ndongak, joknya juga renggang. Habis masuk BSK langsung rapet nempel rek, diajak lari kenceng tetep lempeng gak narik.":
+    "My CB tank mount used to nose up with a huge seat gap. After BSK aligned it, the fitment sits tight and the bike tracks straight at speed.",
+  "Las subframenya rapi pol mas, gak asal tempel. Dipake turing luar kota tetep anteng, dilihat dari samping juga makin mbois.":
+    "The subframe welds are super clean and solid. Steady out on long rides, and the side stance looks sharp.",
+  "Komstir sama arm belakang beneran disenter ulang di sini. Dulu motorku agak buang ke kiri, sekarang lepas stang bentar aja wis lurus anteng.":
+    "Steering neck and swingarm centering were dialed back in properly. My bike used to pull left; now it tracks dead straight.",
+  "Enak diajak rembukan konsep pas bawa part sendiri. Jok tipis sama slebornya pas bener gak ada celah, tinggal langsung naik cat.":
+    "Easy to bounce ideas around even when bringing my own parts. Slim seat and rear fender sit flush with zero gap, ready for paint.",
+  "Tadinya cuma mau tata bodi, eh sekalian tune-up harian juga. Setting karbu sama klepnya pas pol, tarikan bawahnya ngisi buat gas tipis-tipis.":
+    "Came in just for bodywork and ended up getting a daily tune-up too. Carb and valve setup feels crisp right off idle.",
+  "Kabel bodi dirapiin ngumpet di balik tangki cek gak semrawut. Kelistrikan aman, lampu terang, dibawa jalan malem udah gak was-was.":
+    "Wiring loom tucked neatly under the tank so nothing looks messy. Solid electricals and bright headlight at night.",
+  "As roda sama jalur rantai diukur teliti tenan di sini lur, bukan asal pasang. Setelan rantai enteng, ban belakang lempeng sejajar slebor.":
+    "Front axle and chain tracking are measured carefully here, not slapped together. Adjusters turn smooth and the rear tire sits dead center.",
+  "Pangkon shock dobelnya pas kiri-kanan rek. Buat boncengan tetep anteng gak oleng, tampilannya dapet, dipake harian juga nyaman pol.":
+    "Twin shock mounts sit dead even left and right. Stable even riding two-up, looks clean, and rides comfortable every day.",
 
   // Contact & Location
   "KONTAK & KONSULTASI BENGKEL": "CONTACT & WORKSHOP CONSULTATION",
@@ -228,12 +326,13 @@ const EN_MAP: Record<string, string> = {
   "Bisa bawa unit langsung ke bengkel untuk ukur rangka, fitting bodi, atau diskusi ubahan bareng mekanik. Gunakan pin Google Maps BSK CUSTOM di sebelah untuk rute tercepat.":
     "Bring your bike directly to the shop for frame checks, body fitting, or face-to-face planning with our builders. Use the BSK CUSTOM Google Maps pin for direct directions.",
   "Titik Lokasi Maps": "Google Maps Pin",
+  "WhatsApp Admin": "Admin WhatsApp",
   "Jadwal Workshop": "Workshop Schedule",
   "Konfirmasi jadwal & antrean via WhatsApp sebelum datang.":
     "Confirm workshop hours and queue via WhatsApp before visiting.",
   "Buka di Google Maps": "Open in Google Maps",
 
-  // Footer
+  // Footer & Social Arias
   "Tata body rapi. Rangka presisi. Siap turun jalan.":
     "Clean bodywork. Precision frame alignment. Built for the road.",
   "Spesialis Tata Body CB & Rangka Presisi.":
@@ -241,33 +340,10 @@ const EN_MAP: Record<string, string> = {
   "Kembali ke Atas": "Back to Top",
   "Chat WhatsApp": "WhatsApp Chat",
   "Rute Bengkel": "Workshop Directions",
-
-  // SOP & Workshop
-  "KONSULTASI & LOKASI": "CONSULTATION & LOCATION",
-  "Alur Kerja Bengkel": "Workshop Workflow",
-  "Setiap unit melewati tahapan ukur sebelum las untuk menjamin kestabilan berkendara dan kerapian tampilan.":
-    "Every motorcycle goes through measurement checks before welding to ensure straight tracking and clean body lines.",
-  "01. Cek Rangka Awal": "01. Initial Frame Check",
-  "Pemeriksaan kondisi leher komstir, lengan ayun, dan titik simetris rangka dasar.":
-    "Inspecting steering neck geometry, swingarm alignment, and baseline frame symmetry.",
-  "02. Penentuan Konsep": "02. Build Planning",
-  "Pemilihan tangki, jok, dan jarak main suspensi serta persetujuan rincian pengerjaan.":
-    "Selecting tank, seat, and suspension stance with transparent work scope approval.",
-  "03. Fabrikasi & Las": "03. Fabrication & Welding",
-  "Pemotongan, penyambungan subframe, serta pembuatan braket bodi yang kokoh.":
-    "Cutting, subframe welding, and fabricating sturdy body mounting brackets.",
-  "04. Senter Kaki-Kaki": "04. Wheel & Axle Centering",
-  "Penyelarasan as roda depan-belakang, posisi slebor, dan jalur rantai.":
-    "Aligning front and rear axles, fender clearance, and chain tracking.",
-  "05. Finishing & Uji Jalan": "05. Finishing & Road Test",
-  "Pembersihan las, perakitan akhir, dan pengecekan kestabilan sebelum serah terima.":
-    "Weld cleanup, final assembly, and stability road testing before handover.",
-  "Konsultasi & Lokasi Workshop": "Consultation & Workshop Location",
-  "Instagram Resmi": "Official Instagram",
-  "WhatsApp Admin": "Admin WhatsApp",
-  "Alamat Workshop": "Workshop Address",
-  "Jam Operasional": "Operating Hours",
-  "Chat via WhatsApp": "Chat via WhatsApp",
+  "Instagram BSK Custom": "BSK Custom Instagram",
+  "TikTok BSK Custom": "BSK Custom TikTok",
+  "WhatsApp BSK Custom": "BSK Custom WhatsApp",
+  "Google Maps BSK Custom": "BSK Custom Google Maps",
 
   // About Section
   "Tentang BSK Custom": "About BSK Custom",

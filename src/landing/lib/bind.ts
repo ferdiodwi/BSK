@@ -1,13 +1,17 @@
-export function bind(obj: unknown, path: string, fallback = ""): string {
-  if (!obj || typeof obj !== "object") return fallback;
+function readPath(source: unknown, path: string): string {
+  if (!source || typeof source !== "object") return "";
   const parts = path.split(".");
-  let current: unknown = obj;
+  let cursor: unknown = source;
   for (const part of parts) {
-    if (current && typeof current === "object" && part in (current as Record<string, unknown>)) {
-      current = (current as Record<string, unknown>)[part];
-    } else {
-      return fallback;
-    }
+    if (!cursor || typeof cursor !== "object") return "";
+    cursor = (cursor as Record<string, unknown>)[part];
   }
-  return typeof current === "string" || typeof current === "number" ? String(current) : fallback;
+  if (typeof cursor === "string") return cursor;
+  if (typeof cursor === "number" && Number.isFinite(cursor)) return String(cursor);
+  return "";
+}
+
+/** Local dev pass-through matching CMS-SITE rewrite-bind slot signatures. */
+export function bind(source: unknown, path: string): string {
+  return readPath(source, path);
 }

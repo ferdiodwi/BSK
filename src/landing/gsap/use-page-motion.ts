@@ -19,6 +19,7 @@ function reducedMotionActive(): boolean {
   );
 }
 
+/** Root GSAP motion hook matching CMS-SITE template-engine (prefers-reduced-motion, revert, ScrollTrigger.refresh). */
 export function usePageMotion(rootRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const root = rootRef.current;
@@ -26,6 +27,8 @@ export function usePageMotion(rootRef: RefObject<HTMLElement | null>) {
 
     ensureRegistered();
     if (reducedMotionActive()) return;
+
+    const cleanups: Array<() => void> = [];
 
     const ctx = gsap.context(() => {
       const heroEnters = root.querySelectorAll<HTMLElement>("[data-hero-enter]");
@@ -62,9 +65,49 @@ export function usePageMotion(rootRef: RefObject<HTMLElement | null>) {
           },
         });
       });
+
+      const isFinePointer = window.matchMedia("(pointer: fine)").matches;
+      const heroStage = root.querySelector<HTMLElement>("[data-hero-stage]");
+      const bikeEl = root.querySelector<HTMLElement>("[data-hero-bike]");
+      const titleEl = root.querySelector<HTMLElement>("[data-hero-title]");
+
+      if (isFinePointer && heroStage && bikeEl && titleEl) {
+        const moveBikeX = gsap.quickTo(bikeEl, "x", { duration: 0.45, ease: "power2.out" });
+        const moveBikeY = gsap.quickTo(bikeEl, "y", { duration: 0.45, ease: "power2.out" });
+        const moveTitleX = gsap.quickTo(titleEl, "x", { duration: 0.65, ease: "power2.out" });
+
+        const onMouseMove = (e: MouseEvent) => {
+          const rect = heroStage.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / rect.width - 0.5;
+          const ny = (e.clientY - rect.top) / rect.height - 0.5;
+          moveBikeX(nx * 14);
+          moveBikeY(ny * 5);
+          moveTitleX(-nx * 10);
+        };
+
+        const onMouseLeave = () => {
+          moveBikeX(0);
+          moveBikeY(0);
+          moveTitleX(0);
+        };
+
+        heroStage.addEventListener("mousemove", onMouseMove);
+        heroStage.addEventListener("mouseleave", onMouseLeave);
+        cleanups.push(() => {
+          heroStage.removeEventListener("mousemove", onMouseMove);
+          heroStage.removeEventListener("mouseleave", onMouseLeave);
+        });
+      }
     }, root);
 
+    const refresh = () => ScrollTrigger.refresh();
+    window.addEventListener("load", refresh);
+    const refreshTimer = window.setTimeout(refresh, 450);
+
     return () => {
+      cleanups.forEach((fn) => fn());
+      window.removeEventListener("load", refresh);
+      window.clearTimeout(refreshTimer);
       ctx.revert();
     };
   }, [rootRef]);

@@ -2,32 +2,45 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Quote } from "lucide-react";
-import { BSK_TESTIMONIALS, type TestimonialItem } from "../content/site";
 import { bind } from "../lib/bind";
-import { tr, useLocale } from "../lib/i18n";
-import { revealUp, type SectionComponentProps } from "../lib/helpers";
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
-}
-
-function wrapTrackOffset(x: number, setWidth: number): number {
-  if (setWidth <= 0) return 0;
-  const mod = ((x % setWidth) + setWidth) % setWidth;
-  return mod - setWidth;
-}
+import { useLocale, type Locale } from "../lib/i18n";
+import {
+  applyTrackTransform,
+  attachPointerDragListeners,
+  attachWheelHorizontal,
+  attachWindowResize,
+  childBlocks,
+  dupCardKey,
+  dupSetKeys,
+  findTestimonialCardHovered,
+  isMainBlock,
+  isNonPrimaryMouseDown,
+  marqueeRegionClass,
+  marqueeSpeedPx,
+  readBlockCopy,
+  readTestimonialItem,
+  readTestimonialsConfig,
+  regionProps,
+  revealUp,
+  wrapTrackOffset,
+  type LandingBlock,
+  type SectionComponentProps,
+} from "../lib/helpers";
 
 function TestimonialCard({
-  item,
+  block,
   locale,
+  isDuplicate,
   onCardHover,
 }: {
-  item: TestimonialItem;
-  locale: "id" | "en";
+  block: LandingBlock;
+  locale: Locale;
+  isDuplicate?: boolean;
   onCardHover: (hovered: boolean) => void;
 }) {
+  const info = readTestimonialItem(block, locale);
+  const directBind = !isDuplicate && !info.isEn;
+
   return (
     <article
       onMouseEnter={() => onCardHover(true)}
@@ -37,7 +50,7 @@ function TestimonialCard({
       <div>
         <Quote className="h-6 w-6 fill-[#FF6B35] text-[#FF6B35]" aria-hidden="true" />
         <p className="mt-4 text-sm leading-relaxed text-[#E5E7EB] sm:text-[15px]">
-          {locale === "en" ? item.quoteEn : item.quote}
+          {directBind ? <span>{bind(block, "description")}</span> : <span>{info.quoteCopy}</span>}
         </p>
       </div>
 
@@ -46,14 +59,14 @@ function TestimonialCard({
           aria-hidden="true"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#1B1D24] font-mono text-xs font-bold text-[#FF8A5B]"
         >
-          {getInitials(item.name)}
+          {info.initials}
         </div>
         <div className="min-w-0">
           <h3 className="truncate font-display text-sm font-bold text-[#F9FAFB]">
-            {item.name}
+            {!isDuplicate ? <span>{bind(block, "title")}</span> : <span>{info.authorName}</span>}
           </h3>
           <p className="truncate text-xs text-[#9CA3AF]">
-            {locale === "en" ? item.bikeEn : item.bike}
+            {directBind ? <span>{bind(block, "subtitle")}</span> : <span>{info.bikeLabel}</span>}
           </p>
         </div>
       </div>
@@ -63,13 +76,13 @@ function TestimonialCard({
 
 function MarqueeRow({
   items,
-  direction,
+  reverse,
   locale,
   ariaLabel,
 }: {
-  items: TestimonialItem[];
-  direction: "right" | "left";
-  locale: "id" | "en";
+  items: LandingBlock[];
+  reverse?: boolean;
+  locale: Locale;
   ariaLabel: string;
 }) {
   const [isDragging, setIsDragging] = useState(false);
@@ -83,7 +96,6 @@ function MarqueeRow({
   const velocityPxRef = useRef(0);
   const setWidthRef = useRef(0);
 
-  // Measure single-set width (3 identical sets make loop seamless even on ultrawide displays)
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
@@ -93,30 +105,24 @@ function MarqueeRow({
       const single = track.scrollWidth / 3;
       if (single > 0) {
         setWidthRef.current = single;
-        if (!initialized && direction === "left") {
+        if (!initialized && reverse) {
           offsetPxRef.current = -210;
         }
         initialized = true;
         offsetPxRef.current = wrapTrackOffset(offsetPxRef.current, single);
-        track.style.transform = `translate3d(${offsetPxRef.current.toFixed(2)}px, 0, 0)`;
+        applyTrackTransform(track, offsetPxRef.current);
       }
     };
 
     measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [items.length, direction]);
+    return attachWindowResize(measure);
+  }, [items.length, reverse]);
 
-  // Continuous 60fps auto-scroll + inertial release + hover pause
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const baseSpeed = prefersReduced ? 0 : direction === "right" ? 38 : -38;
-
+    const baseSpeed = marqueeSpeedPx(reverse);
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -129,7 +135,7 @@ function MarqueeRow({
         if (Math.abs(velocityPxRef.current) > 0.25) {
           offsetPxRef.current = wrapTrackOffset(
             offsetPxRef.current + velocityPxRef.current,
-            setWidth
+            setWidth,
           );
           velocityPxRef.current *= 0.92;
         } else {
@@ -137,11 +143,11 @@ function MarqueeRow({
           if (!isHoveredRef.current && baseSpeed !== 0) {
             offsetPxRef.current = wrapTrackOffset(
               offsetPxRef.current + baseSpeed * dt,
-              setWidth
+              setWidth,
             );
           }
         }
-        track.style.transform = `translate3d(${offsetPxRef.current.toFixed(2)}px, 0, 0)`;
+        applyTrackTransform(track, offsetPxRef.current);
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -149,9 +155,8 @@ function MarqueeRow({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [direction]);
+  }, [reverse]);
 
-  // Global drag-hold tracking so dragging continues smoothly beyond card edges
   useEffect(() => {
     if (!isDragging) return;
     const track = trackRef.current;
@@ -164,57 +169,35 @@ function MarqueeRow({
       const setWidth = setWidthRef.current;
       if (track && setWidth > 0) {
         offsetPxRef.current = wrapTrackOffset(offsetPxRef.current + dx, setWidth);
-        track.style.transform = `translate3d(${offsetPxRef.current.toFixed(2)}px, 0, 0)`;
+        applyTrackTransform(track, offsetPxRef.current);
       }
     };
 
     const finishDrag = (e: PointerEvent) => {
       isDraggingRef.current = false;
       setIsDragging(false);
-      const underCursor = document.elementFromPoint(e.clientX, e.clientY);
-      isHoveredRef.current = Boolean(underCursor?.closest(".bsk-testimonial-card"));
+      isHoveredRef.current = findTestimonialCardHovered(e.clientX, e.clientY);
     };
 
-    const prevCursor = document.body.style.cursor;
-    document.body.style.cursor = "grabbing";
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", finishDrag);
-    window.addEventListener("pointercancel", finishDrag);
-    return () => {
-      document.body.style.cursor = prevCursor;
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", finishDrag);
-      window.removeEventListener("pointercancel", finishDrag);
-    };
+    return attachPointerDragListeners(onPointerMove, finishDrag);
   }, [isDragging]);
 
-  // Support horizontal trackpad / Shift + Mouse Wheel scrolling cleanly
   useEffect(() => {
     const region = regionRef.current;
     const track = trackRef.current;
     if (!region || !track) return;
 
-    const onWheel = (e: WheelEvent) => {
-      const isHorizontalIntent =
-        Math.abs(e.deltaX) > Math.abs(e.deltaY) ||
-        (e.shiftKey && Math.abs(e.deltaY) > 0);
-      if (!isHorizontalIntent) return;
-
-      e.preventDefault();
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    return attachWheelHorizontal(region, (delta) => {
       const setWidth = setWidthRef.current;
       if (setWidth > 0) {
         offsetPxRef.current = wrapTrackOffset(offsetPxRef.current - delta, setWidth);
-        track.style.transform = `translate3d(${offsetPxRef.current.toFixed(2)}px, 0, 0)`;
+        applyTrackTransform(track, offsetPxRef.current);
       }
-    };
-
-    region.addEventListener("wheel", onWheel, { passive: false });
-    return () => region.removeEventListener("wheel", onWheel);
+    });
   }, []);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (isNonPrimaryMouseDown(e.pointerType, e.button)) return;
     isDraggingRef.current = true;
     lastClientXRef.current = e.clientX;
     velocityPxRef.current = 0;
@@ -224,19 +207,16 @@ function MarqueeRow({
   return (
     <div
       ref={regionRef}
-      role="region"
-      aria-label={ariaLabel}
+      {...regionProps(ariaLabel)}
       onPointerDown={onPointerDown}
       onDragStart={(e) => e.preventDefault()}
-      className={`relative flex overflow-hidden touch-pan-y select-none ${
-        isDragging ? "cursor-grabbing" : "cursor-grab"
-      }`}
+      className={marqueeRegionClass(isDragging)}
     >
       <div ref={trackRef} className="flex w-max will-change-transform">
-        {items.map((item) => (
-          <div key={item.id} className="flex pr-4 sm:pr-5">
+        {items.map((reviewBlock, idx) => (
+          <div key={reviewBlock.order ?? idx} className="flex pr-4 sm:pr-5">
             <TestimonialCard
-              item={item}
+              block={reviewBlock}
               locale={locale}
               onCardHover={(hovered) => {
                 isHoveredRef.current = hovered;
@@ -245,14 +225,14 @@ function MarqueeRow({
           </div>
         ))}
 
-        {/* Duplicate sets for seamless wrap and ultrawide screens (hidden from screen readers) */}
-        {[1, 2].map((copyIdx) => (
+        {dupSetKeys().map((copyIdx) => (
           <div key={copyIdx} aria-hidden="true" className="flex">
-            {items.map((item) => (
-              <div key={`${item.id}-dup-${copyIdx}`} className="flex pr-4 sm:pr-5">
+            {items.map((reviewBlock, idx) => (
+              <div key={dupCardKey(reviewBlock.order ?? idx, copyIdx)} className="flex pr-4 sm:pr-5">
                 <TestimonialCard
-                  item={item}
+                  block={reviewBlock}
                   locale={locale}
+                  isDuplicate
                   onCardHover={(hovered) => {
                     isHoveredRef.current = hovered;
                   }}
@@ -266,41 +246,52 @@ function MarqueeRow({
   );
 }
 
-export function TestimonialsSection({ block }: SectionComponentProps) {
+export function TestimonialsSection({ section, block }: SectionComponentProps) {
   const locale = useLocale();
-  const lineTwo = bind(block, "extra.title_line2", "Lempeng, Rapi, Enak Dipake.");
-  const mid = Math.ceil(BSK_TESTIMONIALS.length / 2);
-  const topRow = BSK_TESTIMONIALS.slice(0, mid);
-  const bottomRow = BSK_TESTIMONIALS.slice(mid);
+
+  if (!isMainBlock(block)) return null;
+
+  const cfg = readTestimonialsConfig(block, locale);
+  const copy = readBlockCopy(block, locale);
+  const reviews = childBlocks(section);
+  const mid = Math.ceil(reviews.length / 2);
+  const topRow = reviews.slice(0, mid);
+  const bottomRow = reviews.slice(mid);
 
   return (
     <section
-      id="testimoni"
-      className="bsk-dark-section relative overflow-hidden bg-[linear-gradient(to_bottom,#090A0D_0%,#0B0D12_50%,#090A0D_100%)] text-[#F9FAFB]"
+      id={cfg.sectionId}
+      className="bsk-dark-section relative overflow-x-clip bg-[linear-gradient(to_bottom,#090A0D_0%,#0B0D12_50%,#090A0D_100%)] text-[#F9FAFB]"
     >
       <div
         aria-hidden="true"
         className="mx-auto h-px w-full max-w-[1440px] bg-gradient-to-r from-transparent via-white/10 to-transparent"
       />
 
-      {/* Centered Editorial Headline matching dual-marquee showcase reference */}
       <div className="mx-auto max-w-[1440px] px-5 pt-14 sm:px-8 sm:pt-24 lg:px-12 lg:pt-28 xl:px-14">
         <div {...revealUp(0)} className="mx-auto max-w-3xl text-center">
           <div className="inline-flex items-center justify-center gap-3">
             <span className="h-[1px] w-7 bg-[#FF6B35]" aria-hidden="true" />
             <p className="font-mono text-xs font-semibold tracking-[0.2em] text-[#FF6B35] uppercase">
-              {tr(bind(block, "subtitle", "CERITA DARI BENGKEL"), locale)}
+              {copy.isEn ? <span>{copy.headB}</span> : <span>{bind(block, "subtitle")}</span>}
             </p>
             <span className="h-[1px] w-7 bg-[#FF6B35]" aria-hidden="true" />
           </div>
           <h2 className="mt-4 font-display text-[2.15rem] leading-[1.06] font-bold tracking-[-0.025em] text-[#F9FAFB] sm:text-5xl lg:text-[3.5rem] xl:text-[3.85rem]">
-            <span className="block">{tr(bind(block, "title", "Kata Anak Motor."), locale)}</span>
-            <span className="block">{tr(lineTwo, locale)}</span>
+            <span className="block">
+              {copy.isEn ? <span>{copy.headA}</span> : <span>{bind(block, "title")}</span>}
+            </span>
+            <span className="block">
+              {cfg.isEn ? (
+                <span>{cfg.lineTwo}</span>
+              ) : (
+                <span>{bind(block, "extra.title_line2")}</span>
+              )}
+            </span>
           </h2>
         </div>
       </div>
 
-      {/* Opposing Dual-Row Draggable & Hover-Pausable Marquee */}
       <div {...revealUp(0.08)} className="relative mx-auto mt-10 max-w-[1600px] pb-14 sm:mt-12 sm:pb-24 lg:pb-28">
         <div
           aria-hidden="true"
@@ -314,16 +305,16 @@ export function TestimonialsSection({ block }: SectionComponentProps) {
         <div className="space-y-4 sm:space-y-5">
           <MarqueeRow
             items={topRow}
-            direction="right"
+            reverse={false}
             locale={locale}
-            ariaLabel={tr("Testimoni pelanggan baris atas", locale)}
+            ariaLabel={cfg.topAria}
           />
 
           <MarqueeRow
             items={bottomRow}
-            direction="left"
+            reverse={true}
             locale={locale}
-            ariaLabel={tr("Testimoni pelanggan baris bawah", locale)}
+            ariaLabel={cfg.bottomAria}
           />
         </div>
       </div>

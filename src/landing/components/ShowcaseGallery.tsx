@@ -1,57 +1,65 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { BSK_GALLERY, type GalleryItem } from "../content/site";
 import { bind } from "../lib/bind";
-import { tr, useLocale } from "../lib/i18n";
+import { useLocale } from "../lib/i18n";
 import {
   activeElementRef,
+  applyCoverflowTransforms,
   ariaLabelAttr,
   ariaModalAttrs,
   attachKeydown,
+  attachPointerDragListeners,
+  attachWheelHorizontal,
+  attachWindowResize,
+  childBlocks,
+  computeGalleryInitialWarm,
   focusElement,
+  galleryCardClass,
+  galleryCardImgProps,
+  galleryLightboxImgProps,
+  galleryStageClass,
+  isArrowLeftKey,
+  isArrowRightKey,
   isEscapeKey,
+  isMainBlock,
+  isNonPrimaryMouseDown,
   lockDocumentScroll,
+  mergeGalleryWarm,
+  prefersReducedMotion,
+  readBlockCopy,
+  readGalleryCard,
+  readGalleryConfig,
   revealUp,
+  wrapContinuousOffset,
+  wrapIndex,
+  type LandingBlock,
   type SectionComponentProps,
 } from "../lib/helpers";
 
-function wrapContinuousOffset(idx: number, pos: number, length: number): number {
-  let diff = idx - pos;
-  diff -= Math.round(diff / length) * length;
-  return diff;
-}
-
-function wrapIndex(pos: number, length: number): number {
-  return ((Math.round(pos) % length) + length) % length;
-}
-
-export function ShowcaseGallery({ block }: SectionComponentProps) {
+export function ShowcaseGallery({ section, block }: SectionComponentProps) {
   const locale = useLocale();
+  const items = childBlocks(section);
+  const itemCount = items.length;
+
   const [galleryState, setGalleryState] = useState<{
     activeIndex: number;
     warm: number[];
-  }>(() => {
-    const initial: number[] = [];
-    for (let i = 0; i < BSK_GALLERY.length; i++) {
-      if (Math.abs(wrapContinuousOffset(i, 0, BSK_GALLERY.length)) <= 5) {
-        initial.push(i);
-      }
-    }
-    return { activeIndex: 0, warm: initial };
-  });
-  const activeIndex = galleryState.activeIndex;
+  }>(() => ({
+    activeIndex: 0,
+    warm: computeGalleryInitialWarm(itemCount),
+  }));
+
+  const activeIndex = itemCount > 0 ? galleryState.activeIndex % itemCount : 0;
   const loadedSet = useMemo(() => new Set(galleryState.warm), [galleryState.warm]);
-  const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Continuous motion refs: identical fluid glide for click-hold drag, wheel scroll, and arrow clicks
   const targetPosRef = useRef(0);
   const currentPosRef = useRef(0);
   const isDraggingRef = useRef(false);
@@ -63,63 +71,19 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
   const rafIdRef = useRef<number | null>(null);
   const kickAnimationRef = useRef<() => void>(() => {});
 
-  const items = BSK_GALLERY;
-  const activeItem = items[activeIndex] ?? items[0];
-
-  // Unified rAF coverflow render & damping loop (runs only while animating)
   useEffect(() => {
-    const length = items.length;
-    if (length === 0) return;
+    if (itemCount === 0) return;
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReduced = prefersReducedMotion();
 
-    const applyCardTransforms = (pos: number) => {
-      const stageWidth = stageRef.current?.clientWidth ?? 1280;
-      const maxVisible = stageWidth >= 960 ? 3.55 : stageWidth >= 600 ? 2.55 : 1.55;
-
-      for (let idx = 0; idx < length; idx++) {
-        const el = cardRefs.current[idx];
-        if (!el) continue;
-
-        const rel = wrapContinuousOffset(idx, pos, length);
-        const abs = Math.abs(rel);
-        el.dataset.ready = "true";
-
-        if (abs > maxVisible) {
-          el.style.visibility = "hidden";
-          el.style.pointerEvents = "none";
-          continue;
-        }
-
-        const translatePct =
-          abs <= 1
-            ? rel * 54
-            : abs <= 2
-              ? Math.sign(rel) * (54 + (abs - 1) * 42)
-              : Math.sign(rel) * (96 + (abs - 2) * 34);
-        const scaleVal =
-          abs <= 2 ? 1 - abs * 0.16 : Math.max(0.42, 0.68 - (abs - 2) * 0.14);
-        const zVal = Math.round(50 - abs * 10);
-        const dim =
-          abs <= 1
-            ? Math.max(0.5, 1 - abs * 0.5)
-            : abs <= 2
-              ? Math.max(0.28, 0.5 - (abs - 1) * 0.22)
-              : Math.max(0.12, 0.28 - (abs - 2) * 0.12);
-        const dimHover = Math.min(1, dim + 0.24);
-        const isCenterNow = abs < 0.35;
-
-        el.style.visibility = "visible";
-        el.style.pointerEvents = "auto";
-        el.style.zIndex = String(zVal);
-        el.style.transform = `translate(-50%, -50%) translateX(${translatePct.toFixed(2)}%) scale(${scaleVal.toFixed(4)})`;
-        el.style.setProperty("--dim", dim.toFixed(3));
-        el.style.setProperty("--dim-hover", dimHover.toFixed(3));
-        el.dataset.active = isCenterNow ? "true" : "false";
-        el.dataset.dragging = isDraggingRef.current ? "true" : "false";
-      }
+    const applyTransforms = (pos: number) => {
+      applyCoverflowTransforms(
+        cardRefs.current,
+        stageRef.current?.clientWidth ?? 1280,
+        pos,
+        itemCount,
+        isDraggingRef.current,
+      );
     };
 
     const tick = () => {
@@ -133,20 +97,14 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
         currentPosRef.current += diff * factor;
       }
 
-      applyCardTransforms(currentPosRef.current);
+      applyTransforms(currentPosRef.current);
 
-      const nearest = wrapIndex(currentPosRef.current, length);
+      const nearest = wrapIndex(currentPosRef.current, itemCount);
       setGalleryState((prev) => {
         if (prev.activeIndex === nearest) return prev;
-        const nextWarm = new Set(prev.warm);
-        for (let i = 0; i < length; i++) {
-          if (Math.abs(wrapContinuousOffset(i, nearest, length)) <= 5) {
-            nextWarm.add(i);
-          }
-        }
         return {
           activeIndex: nearest,
-          warm: nextWarm.size === prev.warm.length ? prev.warm : Array.from(nextWarm),
+          warm: mergeGalleryWarm(prev.warm, nearest, itemCount),
         };
       });
 
@@ -155,7 +113,7 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
         rafIdRef.current = window.requestAnimationFrame(tick);
       } else {
         currentPosRef.current = targetPosRef.current;
-        applyCardTransforms(currentPosRef.current);
+        applyTransforms(currentPosRef.current);
         rafIdRef.current = null;
       }
     };
@@ -166,32 +124,20 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
       }
     };
 
-    const onResize = () => applyCardTransforms(currentPosRef.current);
+    const onResize = () => applyTransforms(currentPosRef.current);
     kickAnimationRef.current = startLoop;
-    applyCardTransforms(currentPosRef.current);
-    window.addEventListener("resize", onResize);
+    applyTransforms(currentPosRef.current);
+    const detachResize = attachWindowResize(onResize);
 
     return () => {
-      window.removeEventListener("resize", onResize);
+      detachResize();
       if (rafIdRef.current !== null) {
         window.cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
     };
-  }, [items.length]);
+  }, [itemCount]);
 
-  const moveBySteps = (steps: number) => {
-    targetPosRef.current = Math.round(targetPosRef.current) + steps;
-    kickAnimationRef.current();
-  };
-
-  const focusNearestItem = (idx: number) => {
-    const rel = wrapContinuousOffset(idx, targetPosRef.current, items.length);
-    targetPosRef.current = Math.round(targetPosRef.current + rel);
-    kickAnimationRef.current();
-  };
-
-  // Continuous click-hold-drag scrubbing with momentum snap on release
   useEffect(() => {
     if (!isDragging) return;
     const DRAG_PX_PER_CARD = 210;
@@ -213,7 +159,6 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
       isDraggingRef.current = false;
       setIsDragging(false);
 
-      // Apply slight inertial carry on quick flicks before snapping cleanly to nearest card
       const flickCarry = Math.max(-0.65, Math.min(0.65, -velocityPxRef.current / 28));
       targetPosRef.current = Math.round(targetPosRef.current + flickCarry);
       velocityPxRef.current = 0;
@@ -224,33 +169,15 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
       }, 0);
     };
 
-    const prevCursor = document.body.style.cursor;
-    document.body.style.cursor = "grabbing";
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", finishDrag);
-    window.addEventListener("pointercancel", finishDrag);
-    return () => {
-      document.body.style.cursor = prevCursor;
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", finishDrag);
-      window.removeEventListener("pointercancel", finishDrag);
-    };
+    return attachPointerDragListeners(onPointerMove, finishDrag);
   }, [isDragging]);
 
-  // Continuous horizontal trackpad swipe / Shift + Mouse Wheel with identical snap glide
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
     const WHEEL_PX_PER_CARD = 190;
 
-    const onWheel = (e: WheelEvent) => {
-      const isHorizontalIntent =
-        Math.abs(e.deltaX) > Math.abs(e.deltaY) ||
-        (e.shiftKey && Math.abs(e.deltaY) > 0);
-      if (!isHorizontalIntent) return;
-
-      e.preventDefault();
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    const detachWheel = attachWheelHorizontal(stage, (delta) => {
       targetPosRef.current += delta / WHEEL_PX_PER_CARD;
       kickAnimationRef.current();
 
@@ -262,50 +189,37 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
         kickAnimationRef.current();
         wheelSnapTimerRef.current = null;
       }, 130);
-    };
+    });
 
-    stage.addEventListener("wheel", onWheel, { passive: false });
     return () => {
-      stage.removeEventListener("wheel", onWheel);
+      detachWheel();
       if (wheelSnapTimerRef.current !== null) {
         window.clearTimeout(wheelSnapTimerRef.current);
       }
     };
   }, []);
 
-  // Lightbox keyboard navigation & accessible focus return
-  const handleLightboxStep = (dir: -1 | 1) => {
-    if (!lightboxItem || items.length <= 1) return;
-    const curIdx = items.findIndex((i) => i.id === lightboxItem.id);
-    if (curIdx === -1) return;
-    const nextIdx = (curIdx + dir + items.length) % items.length;
-    setLightboxItem(items[nextIdx]);
-    focusNearestItem(nextIdx);
-  };
-
   useEffect(() => {
-    if (!lightboxItem) return;
+    if (lightboxIdx === null || itemCount === 0) return;
     const previous = activeElementRef();
     const unlockScroll = lockDocumentScroll(true);
     focusElement(closeBtnRef.current);
 
     const stepItem = (dir: -1 | 1) => {
-      if (items.length <= 1) return;
-      const curIdx = items.findIndex((i) => i.id === lightboxItem.id);
-      if (curIdx === -1) return;
-      const nextIdx = (curIdx + dir + items.length) % items.length;
-      setLightboxItem(items[nextIdx]);
-      const rel = wrapContinuousOffset(nextIdx, targetPosRef.current, items.length);
+      if (itemCount <= 1) return;
+      const nextIdx = (lightboxIdx + dir + itemCount) % itemCount;
+      setLightboxIdx(nextIdx);
+      const rel = wrapContinuousOffset(nextIdx, targetPosRef.current, itemCount);
       targetPosRef.current = Math.round(targetPosRef.current + rel);
       kickAnimationRef.current();
     };
 
     const detachKeys = attachKeydown((key) => {
       if (isEscapeKey(key)) {
-        setLightboxItem(null);
-      } else if (key === "ArrowLeft") {
+        setLightboxIdx(null);
+      } else if (isArrowLeftKey(key)) {
         stepItem(-1);
-      } else if (key === "ArrowRight") {
+      } else if (isArrowRightKey(key)) {
         stepItem(1);
       }
     });
@@ -315,10 +229,40 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
       detachKeys();
       focusElement(previous);
     };
-  }, [lightboxItem, items]);
+  }, [lightboxIdx, itemCount]);
+
+  if (!isMainBlock(block)) return null;
+
+  const cfg = readGalleryConfig(block, locale);
+  const copy = readBlockCopy(block, locale);
+  const activeItem = items[activeIndex] ?? items[0];
+  const activeMeta = activeItem ? readGalleryCard(activeItem, locale, cfg.openPrefix, true) : null;
+  const lightboxItem: LandingBlock | null = lightboxIdx !== null ? (items[lightboxIdx] ?? null) : null;
+  const lightboxMeta = lightboxItem
+    ? readGalleryCard(lightboxItem, locale, cfg.openPrefix, true)
+    : null;
+
+  const moveBySteps = (steps: number) => {
+    targetPosRef.current = Math.round(targetPosRef.current) + steps;
+    kickAnimationRef.current();
+  };
+
+  const focusNearestItem = (idx: number) => {
+    if (itemCount === 0) return;
+    const rel = wrapContinuousOffset(idx, targetPosRef.current, itemCount);
+    targetPosRef.current = Math.round(targetPosRef.current + rel);
+    kickAnimationRef.current();
+  };
+
+  const handleLightboxStep = (dir: -1 | 1) => {
+    if (lightboxIdx === null || itemCount <= 1) return;
+    const nextIdx = (lightboxIdx + dir + itemCount) % itemCount;
+    setLightboxIdx(nextIdx);
+    focusNearestItem(nextIdx);
+  };
 
   const onStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (isNonPrimaryMouseDown(e.pointerType, e.button)) return;
     isDraggingRef.current = true;
     lastClientXRef.current = e.clientX;
     velocityPxRef.current = 0;
@@ -328,17 +272,10 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
     kickAnimationRef.current();
   };
 
-  const activeTitle =
-    locale === "en" ? activeItem?.titleEn ?? activeItem?.title : activeItem?.title;
-  const activeDesc =
-    locale === "en"
-      ? activeItem?.descriptionEn ?? activeItem?.description
-      : activeItem?.description;
-
   return (
     <section
-      id="galeri"
-      className="bsk-dark-section relative overflow-hidden bg-[linear-gradient(to_bottom,#090A0D_0%,#0C0E13_50%,#090A0D_100%)] text-[#F9FAFB]"
+      id={cfg.sectionId}
+      className="bsk-dark-section relative overflow-x-clip bg-[linear-gradient(to_bottom,#090A0D_0%,#0C0E13_50%,#090A0D_100%)] text-[#F9FAFB]"
     >
       <div
         aria-hidden="true"
@@ -346,68 +283,52 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
       />
 
       <div className="mx-auto max-w-[1440px] px-5 py-14 sm:px-8 sm:py-24 lg:px-12 lg:py-28 xl:px-14">
-        {/* Clean Minimal Editorial Header */}
         <div {...revealUp(0)} className="max-w-3xl">
           <div className="flex items-center gap-3">
             <span className="h-[1px] w-8 bg-[#FF6B35]" aria-hidden="true" />
             <p className="font-mono text-xs font-semibold tracking-[0.2em] text-[#FF6B35] uppercase">
-              {tr(bind(block, "subtitle", "DOKUMENTASI GARAPAN NYATA"), locale)}
+              {copy.isEn ? <span>{copy.headB}</span> : <span>{bind(block, "subtitle")}</span>}
             </p>
           </div>
           <h2 className="mt-4 font-display text-[2.15rem] leading-[1.04] font-bold tracking-[-0.025em] text-[#F9FAFB] sm:text-5xl lg:text-[3.5rem] xl:text-[3.85rem]">
-            {tr(bind(block, "title", "Galeri Unit & Rangka BSK"), locale)}
+            {copy.isEn ? <span>{copy.headA}</span> : <span>{bind(block, "title")}</span>}
           </h2>
         </div>
 
-        {/* Continuous 60fps Center-Focus Coverflow Stage */}
-        {activeItem && (
+        {activeItem && activeMeta && (
           <div {...revealUp(0.08)} className="mt-12">
             <div
               ref={stageRef}
               onPointerDown={onStagePointerDown}
               onDragStart={(e) => e.preventDefault()}
-              className={`relative mx-auto h-[370px] w-full max-w-[1320px] touch-pan-y select-none sm:h-[470px] lg:h-[520px] ${
-                isDragging ? "cursor-grabbing" : "cursor-grab"
-              }`}
+              className={galleryStageClass(isDragging)}
             >
-              {items.map((item, idx) => {
-                const itemTitle = locale === "en" ? item.titleEn : item.title;
+              {items.map((slideBlock, idx) => {
                 const isActive = idx === activeIndex;
+                const slide = readGalleryCard(slideBlock, locale, cfg.openPrefix, isActive);
 
                 return (
                   <button
-                    key={item.id}
+                    key={slide.key}
                     ref={(el) => {
                       cardRefs.current[idx] = el;
                     }}
                     type="button"
                     onClick={() => {
                       if (suppressClickRef.current) return;
-                      if (isActive) setLightboxItem(item);
+                      if (isActive) setLightboxIdx(idx);
                       else focusNearestItem(idx);
                     }}
-                    aria-label={
-                      isActive
-                        ? `${tr("Show Foto Penuh", locale)}: ${itemTitle}`
-                        : `${itemTitle}`
-                    }
-                    className={`bsk-coverflow-card group absolute top-1/2 left-1/2 aspect-[3/4] w-[250px] overflow-hidden rounded-2xl bg-[#141518] shadow-[0_24px_60px_rgba(0,0,0,0.85)] sm:w-[325px] lg:w-[360px] ${
-                      isDragging
-                        ? "cursor-grabbing"
-                        : isActive
-                          ? "cursor-grab"
-                          : "cursor-pointer"
-                    }`}
+                    {...ariaLabelAttr(slide.btnAria)}
+                    className={galleryCardClass(isDragging, isActive)}
                   >
                     {loadedSet.has(idx) && (
-                      <Image
-                        src={item.imageUrl}
-                        alt={itemTitle}
-                        width={item.width}
-                        height={item.height}
-                        quality={75}
-                        sizes="(max-width: 640px) 250px, (max-width: 1024px) 325px, 360px"
-                        draggable={false}
+                      <img
+                        src={bind(slideBlock, "image_url")}
+                        alt={slide.titleText}
+                        width={slide.width}
+                        height={slide.height}
+                        {...galleryCardImgProps()}
                         className="bsk-coverflow-img h-full w-full object-cover object-center"
                       />
                     )}
@@ -416,12 +337,11 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
               })}
             </div>
 
-            {/* Clean Bottom Controls + Caption */}
             <div className="mx-auto mt-5 flex max-w-2xl items-center justify-between gap-3 sm:mt-6 sm:gap-4">
               <button
                 type="button"
                 onClick={() => moveBySteps(-1)}
-                aria-label={tr("Foto Sebelumnya", locale)}
+                {...ariaLabelAttr(cfg.prevAria)}
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#141518] text-[#D1D5DB] transition-colors hover:border-[#FF6B35] hover:text-white"
               >
                 <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -429,17 +349,25 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
 
               <div className="min-w-0 flex-1 text-center">
                 <h3 className="line-clamp-2 font-display text-base leading-snug font-bold text-[#F9FAFB] sm:truncate sm:text-2xl">
-                  {activeTitle}
+                  {activeMeta.isEn ? (
+                    <span>{activeMeta.titleText}</span>
+                  ) : (
+                    <span>{bind(activeItem, "title")}</span>
+                  )}
                 </h3>
                 <p className="mt-1 line-clamp-2 text-xs text-[#A1A1AA] sm:text-sm">
-                  {activeDesc}
+                  {activeMeta.isEn ? (
+                    <span>{activeMeta.descText}</span>
+                  ) : (
+                    <span>{bind(activeItem, "description")}</span>
+                  )}
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => moveBySteps(1)}
-                aria-label={tr("Foto Berikutnya", locale)}
+                {...ariaLabelAttr(cfg.nextAria)}
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#141518] text-[#D1D5DB] transition-colors hover:border-[#FF6B35] hover:text-white"
               >
                 <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -449,17 +377,15 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
         )}
       </div>
 
-      {/* Show Lightbox Overlay (opens on clicking active center photo) */}
-      {lightboxItem && (
+      {lightboxItem && lightboxMeta && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3 backdrop-blur-md sm:p-6"
-          role="dialog"
           {...ariaModalAttrs()}
-          {...ariaLabelAttr(locale === "en" ? lightboxItem.titleEn : lightboxItem.title)}
+          {...ariaLabelAttr(lightboxMeta.titleText)}
         >
           <div
             className="fixed inset-0"
-            onClick={() => setLightboxItem(null)}
+            onClick={() => setLightboxIdx(null)}
             aria-hidden="true"
           />
 
@@ -467,41 +393,39 @@ export function ShowcaseGallery({ block }: SectionComponentProps) {
             <button
               ref={closeBtnRef}
               type="button"
-              onClick={() => setLightboxItem(null)}
-              {...ariaLabelAttr(tr("Tutup preview foto", locale))}
+              onClick={() => setLightboxIdx(null)}
+              {...ariaLabelAttr(cfg.closeAria)}
               className="absolute top-3 right-3 z-30 flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-[#141518]/90 text-white transition-colors hover:border-[#FF6B35] hover:bg-[#FF6B35] hover:text-[#111216] sm:top-4 sm:right-4"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
 
             <div className="relative flex flex-1 items-center justify-center p-3 sm:p-5">
-              {items.length > 1 && (
+              {itemCount > 1 && (
                 <button
                   type="button"
                   onClick={() => handleLightboxStep(-1)}
-                  aria-label={tr("Foto Sebelumnya", locale)}
+                  {...ariaLabelAttr(cfg.prevAria)}
                   className="absolute top-1/2 left-3 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#141518]/90 text-white transition-colors hover:border-[#FF6B35] hover:bg-[#FF6B35] hover:text-[#111216] sm:left-5"
                 >
                   <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
               )}
 
-              <Image
-                src={lightboxItem.imageUrl}
-                alt={locale === "en" ? lightboxItem.titleEn : lightboxItem.title}
-                width={lightboxItem.width}
-                height={lightboxItem.height}
-                quality={85}
-                priority
-                sizes="(max-width: 768px) 92vw, 900px"
+              <img
+                src={bind(lightboxItem, "image_url")}
+                alt={lightboxMeta.titleText}
+                width={lightboxMeta.width}
+                height={lightboxMeta.height}
+                {...galleryLightboxImgProps()}
                 className="h-auto max-h-[84vh] w-auto max-w-full rounded-xl object-contain"
               />
 
-              {items.length > 1 && (
+              {itemCount > 1 && (
                 <button
                   type="button"
                   onClick={() => handleLightboxStep(1)}
-                  aria-label={tr("Foto Berikutnya", locale)}
+                  {...ariaLabelAttr(cfg.nextAria)}
                   className="absolute top-1/2 right-3 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#141518]/90 text-white transition-colors hover:border-[#FF6B35] hover:bg-[#FF6B35] hover:text-[#111216] sm:right-5"
                 >
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />

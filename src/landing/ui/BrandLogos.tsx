@@ -1,9 +1,10 @@
 import React from "react";
+import { brandIconClass } from "../lib/helpers";
 
-export function WhatsAppLogo({ className = "h-5 w-5" }: { className?: string }) {
+export function WhatsAppLogo({ className }: { className?: string }) {
   return (
     <svg
-      className={className}
+      className={brandIconClass(className)}
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
@@ -13,10 +14,10 @@ export function WhatsAppLogo({ className = "h-5 w-5" }: { className?: string }) 
   );
 }
 
-export function InstagramLogo({ className = "h-5 w-5" }: { className?: string }) {
+export function InstagramLogo({ className }: { className?: string }) {
   return (
     <svg
-      className={className}
+      className={brandIconClass(className)}
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
@@ -26,10 +27,10 @@ export function InstagramLogo({ className = "h-5 w-5" }: { className?: string })
   );
 }
 
-export function TikTokLogo({ className = "h-5 w-5" }: { className?: string }) {
+export function TikTokLogo({ className }: { className?: string }) {
   return (
     <svg
-      className={className}
+      className={brandIconClass(className)}
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
@@ -39,10 +40,10 @@ export function TikTokLogo({ className = "h-5 w-5" }: { className?: string }) {
   );
 }
 
-export function YouTubeLogo({ className = "h-5 w-5" }: { className?: string }) {
+export function YouTubeLogo({ className }: { className?: string }) {
   return (
     <svg
-      className={className}
+      className={brandIconClass(className)}
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
