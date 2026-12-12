@@ -10,6 +10,7 @@ import {
   attachWheelHorizontal,
   attachWindowResize,
   childBlocks,
+  cmsIgnoreAttrs,
   dupCardKey,
   dupSetKeys,
   findTestimonialCardHovered,
@@ -226,7 +227,7 @@ function MarqueeRow({
         ))}
 
         {dupSetKeys().map((copyIdx) => (
-          <div key={copyIdx} aria-hidden="true" className="flex">
+          <div key={copyIdx} aria-hidden="true" {...cmsIgnoreAttrs()} className="flex">
             {items.map((reviewBlock, idx) => (
               <div key={dupCardKey(reviewBlock.order ?? idx, copyIdx)} className="flex pr-4 sm:pr-5">
                 <TestimonialCard

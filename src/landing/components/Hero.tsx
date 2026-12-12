@@ -8,20 +8,24 @@ import {
   ariaLabelAttr,
   buildDirectWhatsAppUrl,
   childBlocks,
+  cmsIgnoreAttrs,
   heroBgImgProps,
   heroBgWrapperAttrs,
   heroBikeImgProps,
   heroBikeParallaxAttr,
+  heroBikeStageClass,
   heroEdgeImgProps,
   heroEnterAttr,
   heroMobileMediaQuery,
   heroShadowPosStyle,
+  heroSlideCategoryClass,
   heroStageAttr,
   heroStepAria,
   heroTitleParallaxAttr,
   isMainBlock,
   readHeroBike,
   readHeroConfig,
+  slideVisibilityClass,
   type SectionComponentProps,
 } from "../lib/helpers";
 
@@ -95,20 +99,40 @@ export function Hero({ section, block }: SectionComponentProps) {
             <span className="pointer-events-auto shrink-0 font-condensed text-[11px] tracking-[0.06em] text-white uppercase whitespace-nowrap sm:text-xl lg:text-2xl">
               {cfg.isEn ? <span>{cfg.subtitleLabel}</span> : <span>{bind(block, "subtitle")}</span>}
             </span>
-            <span className="pointer-events-auto min-w-0 truncate text-right font-condensed text-[11px] tracking-[0.06em] text-[#FF6B35] uppercase sm:text-xl lg:text-2xl">
-              {activeInfo.isEn ? (
-                <span>{activeInfo.categoryLabel}</span>
-              ) : (
-                <span>{bind(activeBikeBlock, "subtitle")}</span>
-              )}
-            </span>
+            <div className="pointer-events-auto min-w-0 truncate text-right font-condensed text-[11px] tracking-[0.06em] text-[#FF6B35] uppercase sm:text-xl lg:text-2xl">
+              {safeBikes.map((bikeBlock, idx) => {
+                const info = readHeroBike(bikeBlock, locale);
+                const isActive = idx === currentIdx;
+                return (
+                  <span
+                    key={info.key}
+                    aria-hidden={!isActive}
+                    className={heroSlideCategoryClass(isActive)}
+                  >
+                    {info.isEn ? <span>{info.categoryLabel}</span> : <span>{bind(bikeBlock, "subtitle")}</span>}
+                  </span>
+                );
+              })}
+            </div>
           </div>
 
           <h1
             {...heroTitleParallaxAttr()}
             className="pointer-events-auto mt-1 text-center font-condensed text-[clamp(2.9rem,14.8vw,10rem)] leading-[0.83] tracking-[-0.01em] text-white uppercase whitespace-nowrap drop-shadow-[0_10px_28px_rgba(0,0,0,0.55)]"
           >
-            <span>{bind(activeBikeBlock, "title")}</span>
+            {safeBikes.map((bikeBlock, idx) => {
+              const info = readHeroBike(bikeBlock, locale);
+              const isActive = idx === currentIdx;
+              return (
+                <span
+                  key={info.key}
+                  aria-hidden={!isActive}
+                  className={slideVisibilityClass(isActive)}
+                >
+                  {bind(bikeBlock, "title")}
+                </span>
+              );
+            })}
           </h1>
         </div>
 
@@ -122,53 +146,62 @@ export function Hero({ section, block }: SectionComponentProps) {
               type="button"
               onClick={handlePrev}
               {...ariaLabelAttr(cfg.prevAria)}
+              {...cmsIgnoreAttrs()}
               className="pointer-events-auto absolute top-1/2 left-0 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center text-[#D1D5DB] transition-colors hover:text-white sm:left-1"
             >
               <ChevronLeft className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
             </button>
 
             <div {...heroBikeParallaxAttr()} className="flex h-full w-full items-end justify-center">
-              <div
-                key={activeInfo.key}
-                className="bsk-bike-swap relative flex max-h-full max-w-full items-end justify-center"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-[8%] -bottom-2 left-[8%] z-10 h-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.52)_48%,transparent_78%)] blur-[4px] sm:h-12"
-                />
+              {safeBikes.map((bikeBlock, idx) => {
+                const info = readHeroBike(bikeBlock, locale);
+                const isActive = idx === currentIdx;
+                return (
+                  <div
+                    key={info.key}
+                    aria-hidden={!isActive}
+                    className={heroBikeStageClass(isActive)}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-[8%] -bottom-2 left-[8%] z-10 h-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.52)_48%,transparent_78%)] blur-[4px] sm:h-12"
+                    />
 
-                <div
-                  aria-hidden="true"
-                  style={heroShadowPosStyle(activeInfo.rearX)}
-                  className="pointer-events-none absolute bottom-[2%] z-10 h-6 w-[22%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.45)_55%,transparent_80%)] blur-[3px]"
-                />
-                <div
-                  aria-hidden="true"
-                  style={heroShadowPosStyle(activeInfo.frontX)}
-                  className="pointer-events-none absolute bottom-[2%] z-10 h-6 w-[22%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.4)_55%,transparent_80%)] blur-[3px]"
-                />
+                    <div
+                      aria-hidden="true"
+                      style={heroShadowPosStyle(info.rearX)}
+                      className="pointer-events-none absolute bottom-[2%] z-10 h-6 w-[22%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.45)_55%,transparent_80%)] blur-[3px]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      style={heroShadowPosStyle(info.frontX)}
+                      className="pointer-events-none absolute bottom-[2%] z-10 h-6 w-[22%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.4)_55%,transparent_80%)] blur-[3px]"
+                    />
 
-                <div
-                  aria-hidden="true"
-                  style={heroShadowPosStyle(activeInfo.standX)}
-                  className="pointer-events-none absolute -bottom-1 z-10 h-4 w-[16%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.98)_0%,rgba(0,0,0,0.8)_45%,transparent_78%)] blur-[1.5px]"
-                />
+                    <div
+                      aria-hidden="true"
+                      style={heroShadowPosStyle(info.standX)}
+                      className="pointer-events-none absolute -bottom-1 z-10 h-4 w-[16%] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.98)_0%,rgba(0,0,0,0.8)_45%,transparent_78%)] blur-[1.5px]"
+                    />
 
-                <img
-                  src={bind(activeBikeBlock, "image_url")}
-                  alt={activeInfo.imageAlt}
-                  width={activeInfo.width}
-                  height={activeInfo.height}
-                  {...heroBikeImgProps()}
-                  className="pointer-events-auto relative z-20 block h-auto max-h-[195px] w-auto max-w-full object-contain object-bottom drop-shadow-[0_12px_18px_rgba(0,0,0,0.75)] sm:max-h-[360px] lg:max-h-[460px] xl:max-h-[500px]"
-                />
-              </div>
+                    <img
+                      src={bind(bikeBlock, "image_url")}
+                      alt={info.imageAlt}
+                      width={info.width}
+                      height={info.height}
+                      {...heroBikeImgProps()}
+                      className="pointer-events-auto relative z-20 block h-auto max-h-[195px] w-auto max-w-full object-contain object-bottom drop-shadow-[0_12px_18px_rgba(0,0,0,0.75)] sm:max-h-[360px] lg:max-h-[460px] xl:max-h-[500px]"
+                    />
+                  </div>
+                );
+              })}
             </div>
 
             <button
               type="button"
               onClick={handleNext}
               {...ariaLabelAttr(cfg.nextAria)}
+              {...cmsIgnoreAttrs()}
               className="pointer-events-auto absolute top-1/2 right-0 z-30 flex h-12 w-12 -translate-y-1/2 items-center justify-center text-[#D1D5DB] transition-colors hover:text-white sm:right-1"
             >
               <ChevronRight className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
@@ -192,7 +225,7 @@ export function Hero({ section, block }: SectionComponentProps) {
         </div>
       </div>
 
-      <div className="pointer-events-none absolute bottom-16 left-0 z-20 hidden md:block lg:bottom-24">
+      <div {...cmsIgnoreAttrs()} className="pointer-events-none absolute bottom-16 left-0 z-20 hidden md:block lg:bottom-24">
         <button
           type="button"
           onClick={handlePrev}
@@ -214,7 +247,7 @@ export function Hero({ section, block }: SectionComponentProps) {
         </button>
       </div>
 
-      <div className="pointer-events-none absolute right-0 bottom-16 z-20 hidden md:block lg:bottom-24">
+      <div {...cmsIgnoreAttrs()} className="pointer-events-none absolute right-0 bottom-16 z-20 hidden md:block lg:bottom-24">
         <button
           type="button"
           onClick={handleNext}

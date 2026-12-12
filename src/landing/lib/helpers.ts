@@ -223,6 +223,10 @@ export function heroBgWrapperAttrs() {
   };
 }
 
+export function cmsIgnoreAttrs() {
+  return { "data-cms-ignore": "true" as const };
+}
+
 export function ariaLabelAttr(label?: string) {
   return label ? { "aria-label": label } : {};
 }
@@ -429,6 +433,27 @@ export function attachPointerDragListeners(
   };
 }
 
+export function captureElementPointer(el: HTMLElement | null, pointerId: number | null): boolean {
+  if (!el || pointerId === null) return false;
+  try {
+    el.setPointerCapture(pointerId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function releaseElementPointer(el: HTMLElement | null, pointerId: number | null) {
+  if (!el || pointerId === null) return;
+  try {
+    if (el.hasPointerCapture?.(pointerId)) {
+      el.releasePointerCapture(pointerId);
+    }
+  } catch {
+    // Ignore pointer release errors after unmount or cancel.
+  }
+}
+
 export function attachWheelHorizontal(
   el: HTMLElement | null,
   onDelta: (delta: number) => void,
@@ -580,6 +605,20 @@ export function mobileNavLinkClass(isActive: boolean): string {
       ? "bg-[#FF6B35]/12 text-[#FF8A5B]"
       : "text-[#E5E7EB] hover:bg-white/[0.04] hover:text-[#F9FAFB]"
   }`;
+}
+
+export function heroSlideCategoryClass(isActive: boolean): string {
+  return isActive ? "block truncate" : "hidden";
+}
+
+export function slideVisibilityClass(isActive: boolean): string {
+  return isActive ? "block" : "hidden";
+}
+
+export function heroBikeStageClass(isActive: boolean): string {
+  return isActive
+    ? "bsk-bike-swap relative flex max-h-full max-w-full items-end justify-center"
+    : "hidden";
 }
 
 export function serviceArticleClass(isWide: boolean): string {

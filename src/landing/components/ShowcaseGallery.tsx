@@ -13,7 +13,9 @@ import {
   attachPointerDragListeners,
   attachWheelHorizontal,
   attachWindowResize,
+  captureElementPointer,
   childBlocks,
+  cmsIgnoreAttrs,
   computeGalleryInitialWarm,
   focusElement,
   galleryCardClass,
@@ -31,7 +33,9 @@ import {
   readBlockCopy,
   readGalleryCard,
   readGalleryConfig,
+  releaseElementPointer,
   revealUp,
+  slideVisibilityClass,
   wrapContinuousOffset,
   wrapIndex,
   type LandingBlock,
@@ -66,6 +70,8 @@ export function ShowcaseGallery({ section, block }: SectionComponentProps) {
   const lastClientXRef = useRef(0);
   const velocityPxRef = useRef(0);
   const totalMovementRef = useRef(0);
+  const pointerIdRef = useRef<number | null>(null);
+  const capturedDragRef = useRef(false);
   const suppressClickRef = useRef(false);
   const wheelSnapTimerRef = useRef<number | null>(null);
   const rafIdRef = useRef<number | null>(null);
@@ -149,6 +155,9 @@ export function ShowcaseGallery({ section, block }: SectionComponentProps) {
       totalMovementRef.current += Math.abs(dx);
       if (totalMovementRef.current > 7) {
         suppressClickRef.current = true;
+        if (!capturedDragRef.current) {
+          capturedDragRef.current = captureElementPointer(stageRef.current, pointerIdRef.current);
+        }
       }
 
       targetPosRef.current -= dx / DRAG_PX_PER_CARD;
@@ -158,6 +167,9 @@ export function ShowcaseGallery({ section, block }: SectionComponentProps) {
     const finishDrag = () => {
       isDraggingRef.current = false;
       setIsDragging(false);
+      releaseElementPointer(stageRef.current, pointerIdRef.current);
+      pointerIdRef.current = null;
+      capturedDragRef.current = false;
 
       const flickCarry = Math.max(-0.65, Math.min(0.65, -velocityPxRef.current / 28));
       targetPosRef.current = Math.round(targetPosRef.current + flickCarry);
@@ -267,6 +279,8 @@ export function ShowcaseGallery({ section, block }: SectionComponentProps) {
     lastClientXRef.current = e.clientX;
     velocityPxRef.current = 0;
     totalMovementRef.current = 0;
+    pointerIdRef.current = e.pointerId;
+    capturedDragRef.current = false;
     suppressClickRef.current = false;
     setIsDragging(true);
     kickAnimationRef.current();
@@ -342,32 +356,46 @@ export function ShowcaseGallery({ section, block }: SectionComponentProps) {
                 type="button"
                 onClick={() => moveBySteps(-1)}
                 {...ariaLabelAttr(cfg.prevAria)}
+                {...cmsIgnoreAttrs()}
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#141518] text-[#D1D5DB] transition-colors hover:border-[#FF6B35] hover:text-white"
               >
                 <ChevronLeft className="h-5 w-5" aria-hidden="true" />
               </button>
 
               <div className="min-w-0 flex-1 text-center">
-                <h3 className="line-clamp-2 font-display text-base leading-snug font-bold text-[#F9FAFB] sm:truncate sm:text-2xl">
-                  {activeMeta.isEn ? (
-                    <span>{activeMeta.titleText}</span>
-                  ) : (
-                    <span>{bind(activeItem, "title")}</span>
-                  )}
-                </h3>
-                <p className="mt-1 line-clamp-2 text-xs text-[#A1A1AA] sm:text-sm">
-                  {activeMeta.isEn ? (
-                    <span>{activeMeta.descText}</span>
-                  ) : (
-                    <span>{bind(activeItem, "description")}</span>
-                  )}
-                </p>
+                {items.map((slideBlock, idx) => {
+                  const isActive = idx === activeIndex;
+                  const slideMeta = readGalleryCard(slideBlock, locale, cfg.openPrefix, isActive);
+                  return (
+                    <div
+                      key={slideMeta.key}
+                      aria-hidden={!isActive}
+                      className={slideVisibilityClass(isActive)}
+                    >
+                      <h3 className="line-clamp-2 font-display text-base leading-snug font-bold text-[#F9FAFB] sm:truncate sm:text-2xl">
+                        {slideMeta.isEn ? (
+                          <span>{slideMeta.titleText}</span>
+                        ) : (
+                          <span>{bind(slideBlock, "title")}</span>
+                        )}
+                      </h3>
+                      <p className="mt-1 line-clamp-2 text-xs text-[#A1A1AA] sm:text-sm">
+                        {slideMeta.isEn ? (
+                          <span>{slideMeta.descText}</span>
+                        ) : (
+                          <span>{bind(slideBlock, "description")}</span>
+                        )}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
 
               <button
                 type="button"
                 onClick={() => moveBySteps(1)}
                 {...ariaLabelAttr(cfg.nextAria)}
+                {...cmsIgnoreAttrs()}
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#141518] text-[#D1D5DB] transition-colors hover:border-[#FF6B35] hover:text-white"
               >
                 <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -379,6 +407,7 @@ export function ShowcaseGallery({ section, block }: SectionComponentProps) {
 
       {lightboxItem && lightboxMeta && (
         <div
+          {...cmsIgnoreAttrs()}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3 backdrop-blur-md sm:p-6"
           {...ariaModalAttrs()}
           {...ariaLabelAttr(lightboxMeta.titleText)}
@@ -413,7 +442,7 @@ export function ShowcaseGallery({ section, block }: SectionComponentProps) {
               )}
 
               <img
-                src={bind(lightboxItem, "image_url")}
+                src={lightboxMeta.imageSrc}
                 alt={lightboxMeta.titleText}
                 width={lightboxMeta.width}
                 height={lightboxMeta.height}
