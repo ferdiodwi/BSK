@@ -12,6 +12,39 @@ export type LandingItem = {
   extra?: Record<string, unknown> | null;
 };
 
+type LandingBlockExtra = Record<string, unknown> & {
+  address?: string | null;
+  back_top_label?: string | null;
+  bike_label?: string | null;
+  col_contact_title?: string | null;
+  col_nav_title?: string | null;
+  col_services_title?: string | null;
+  copyright_tagline?: string | null;
+  cta_label?: string | null;
+  form_subtitle?: string | null;
+  form_title?: string | null;
+  hours?: string | null;
+  instagram_user?: string | null;
+  location_desc?: string | null;
+  location_eyebrow?: string | null;
+  location_title?: string | null;
+  maps_cta_label?: string | null;
+  maps_route_label?: string | null;
+  menu_label?: string | null;
+  name_label?: string | null;
+  notes_label?: string | null;
+  pin_label?: string | null;
+  primary_cta_label?: string | null;
+  schedule_label?: string | null;
+  submit_label?: string | null;
+  tiktok_label?: string | null;
+  title_line2?: string | null;
+  topic_label?: string | null;
+  wa_admin_label?: string | null;
+  wa_chat_label?: string | null;
+  whatsapp_display?: string | null;
+};
+
 export type LandingBlock = {
   id?: string;
   title?: string;
@@ -20,7 +53,7 @@ export type LandingBlock = {
   image_url?: string;
   icon?: string;
   order?: number;
-  extra?: Record<string, unknown> | null;
+  extra?: LandingBlockExtra | null;
   items?: LandingItem[];
 };
 
@@ -206,14 +239,6 @@ export function galleryLightboxImgProps() {
   return {
     fetchPriority: "high" as const,
     decoding: "async" as const,
-  };
-}
-
-export function rootMainAttrs() {
-  return {
-    id: "main-content",
-    tabIndex: -1,
-    className: "landing-root bsk-landing focus:outline-none",
   };
 }
 

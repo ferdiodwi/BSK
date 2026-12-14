@@ -14,7 +14,6 @@ import { site } from "./content/site";
 import { usePageMotion } from "./gsap/use-page-motion";
 import {
   blockRenderKey,
-  rootMainAttrs,
   sortedBlocks,
   type SectionComponentProps,
 } from "./lib/helpers";
@@ -37,7 +36,12 @@ export function Landing() {
   const pages = [...(site.pages ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   return (
-    <main ref={rootRef} {...rootMainAttrs()}>
+    <main
+      ref={rootRef}
+      id="main-content"
+      tabIndex={-1}
+      className="bsk-landing landing-root focus:outline-none"
+    >
       {pages.map((page, pIdx) =>
         [...(page.sections ?? [])]
           .filter((section) => section.is_active !== false)
